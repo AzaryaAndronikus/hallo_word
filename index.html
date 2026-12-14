@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PT Jawa Pratama Mandiri — Sistem Akuntansi Logistik</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header span { font-size: 0.875rem; opacity: 0.9; }
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+    }
+    nav button {
+      background: none;
+      border: none;
+      padding: 0.85rem 1.1rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    nav button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    main {
+      max-width: 1100px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card h2 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.25rem; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    button.btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.55rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button.btn:hover { background: var(--primary-hover); }
+    button.btn-secondary { background: #64748b; }
+    button.btn-danger { background: var(--danger); }
+    button.btn-sm { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 0.75rem; }
+    th, td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef9c3; color: #854d0e; }
+    .badge-err { background: #fee2e2; color: #991b1b; }
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      padding: 0.85rem 1.25rem;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.9rem;
+      display: none;
+      max-width: 420px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PT Jawa Pratama Mandiri (Jawa Pos Logistic)</h1>
+    <span>Sistem Akuntansi &amp; Logistik</span>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showTab('tab-jurnal', this)">(A1)Simpan Jurnal</button>
+    <button onclick="showTab('tab-invoice', this)">(A2)Invoice &amp; masuk</button>
+    <button onclick="showTab('tab-vendor', this)">(A3)Biaya Vendor/Bagi tagihan vendor (DO)</button>
+    <button onclick="showTab('tab-mutasi', this)">(A4)Upload Mutasi Bank</button>
+    <button onclick="showTab('tab-void', this)">(A5)Batal &amp; Tutup Buku</button>
+    <button onclick="showTab('tab-laporan', this)">(A6)Laporan</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: JURNAL -->
+    <section id="tab-jurnal" class="tab active">
+      <div class="card">
+        <h2>Buat Jurnal Manual</h2>
+        <div class="grid">
+          <div>
+            <label>Tanggal</label>
+            <input type="date" id="jv-tanggal" value="2026-12-15" />
+          </div>
+          <div>
+            <label>Keterangan</label>
+            <input type="text" id="jv-ket" placeholder="Contoh: Setoran modal awal" />
+          </div>
+        </div>
+        <table id="jv-lines">
+          <thead>
+            <tr>
+              <th>Akun</th>
+              <th>Debit (Rp)</th>
+              <th>Kredit (Rp)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary btn-sm" onclick="addJurnalLine()">+ Tambah Baris</button>
+          <button class="btn" onclick="submitJurnal()">Simpan Jurnal</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Daftar Jurnal</h2>
+        <div style="display: flex; gap: 0.5rem; align-items: end;">
+          <div>
+            <label>Periode (YYYY-MM)</label>
+            <input type="month" id="jv-periode" value="2026-12" />
+          </div>
+          <button class="btn" onclick="loadJurnal()">Tampilkan</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Nomor</th>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th>Detail Akun</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="jv-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVOICE & PENERIMAAN -->
+    <section id="tab-invoice" class="tab">
+      <div class="card">
+        <h2>Buat Invoice Baru</h2>
+        <div class="grid">
+          <div><label>Customer</label><input type="text" id="inv-customer" placeholder="PT Sinar Abadi" /></div>
+          <div><label>Tanggal</label><input type="date" id="inv-tanggal" value="2026-12-10" /></div>
+          <div><label>Jatuh Tempo</label><input type="date" id="inv-tempo" value="2026-12-25" /></div>
+          <div><label>Nilai JASA (Rp)</label><input type="number" id="inv-jasa" value="0" /></div>
+          <div><label>Nilai TALANGAN (Rp)</label><input type="number" id="inv-talangan" value="0" /></div>
+        </div>
+        <div style="margin-top: 1rem;">
+          <button class="btn" onclick="submitInvoice()">Buat Invoice</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Catat Penerimaan / Reklasifikasi 2105</h2>
+        <div class="grid">
+          <div><label>Tanggal</label><input type="date" id="rcv-tanggal" value="2026-12-15" /></div>
+          <div><label>Nomor Invoice (opsional)</label><input type="text" id="rcv-inv" placeholder="INV/2026/0001" /></div>
+          <div><label>Customer (jika tanpa no. invoice)</label><input type="text" id="rcv-cust" placeholder="PT Sinar Abadi" /></div>
+          <div><label>Jumlah (Rp)</label><input type="number" id="rcv-jumlah" value="0" /></div>
+        </div>
+        <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+          <button class="btn" onclick="submitPenerimaan(false)">Catat Penerimaan (1102)</button>
+          <button class="btn btn-secondary" onclick="submitPenerimaan(true)">Reklasifikasi (dari 2105)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Daftar Invoice <button class="btn btn-sm btn-secondary" onclick="loadInvoices()">Refresh</button></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Nomor</th>
+              <th>Customer</th>
+              <th>Jatuh Tempo</th>
+              <th class="num">Total</th>
+              <th class="num">Terbayar</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="inv-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: BIAYA VENDOR -->
+    <section id="tab-vendor" class="tab">
+      <div class="card">
+        <h2>Bagi Tagihan Vendor ke Beberapa DO</h2>
+        <div class="grid">
+          <div><label>Tanggal</label><input type="date" id="vnd-tanggal" value="2026-12-15" /></div>
+          <div><label>Nama Vendor</label><input type="text" id="vnd-nama" placeholder="PT Pelayaran Nusantara" /></div>
+          <div><label>Total Tagihan (Rp)</label><input type="number" id="vnd-total" value="10000000" /></div>
+        </div>
+        <table id="vnd-lines">
+          <thead>
+            <tr><th>Nomor DO</th><th>Bobot (angka bulat)</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary btn-sm" onclick="addVendorLine()">+ Tambah DO</button>
+          <button class="btn" onclick="submitVendor()">Simpan &amp; Bagi Tagihan</button>
+        </div>
+        <pre id="vnd-result" style="background:#f8fafc; padding:0.75rem; border-radius:6px; margin-top:1rem; display:none;"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 4: UPLOAD MUTASI -->
+    <section id="tab-mutasi" class="tab">
+      <div class="card">
+        <h2>Upload Mutasi Rekening BCA (CSV)</h2>
+        <input type="file" id="csv-file" accept=".csv" />
+        <div style="margin-top: 1rem;">
+          <button class="btn" onclick="uploadMutasi()">Upload &amp; Proses</button>
+        </div>
+        <pre id="mutasi-result" style="background:#f8fafc; padding:0.75rem; border-radius:6px; margin-top:1rem; display:none;"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 5: VOID & TUTUP BUKU -->
+    <section id="tab-void" class="tab">
+      <div class="card">
+        <h2>Batalkan Dokumen (Void)</h2>
+        <div class="grid">
+          <div><label>Nomor Dokumen (JV / INV / RCV)</label><input type="text" id="void-nomor" placeholder="INV/2026/0001" /></div>
+          <div><label>Tanggal Void (opsional)</label><input type="date" id="void-tanggal" /></div>
+        </div>
+        <div style="margin-top: 1rem;">
+          <button class="btn btn-danger" onclick="submitVoid()">Batalkan Dokumen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tutup Buku Bulanan</h2>
+        <div style="display: flex; gap: 0.5rem; align-items: end;">
+          <div>
+            <label>Bulan (YYYY-MM)</label>
+            <input type="month" id="tutup-bulan" value="2026-12" />
+          </div>
+          <button class="btn btn-danger" onclick="tutupBuku()">Tutup Buku</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: LAPORAN -->
+    <section id="tab-laporan" class="tab">
+      <div class="card">
+        <h2>Neraca Saldo &amp; Rekonsiliasi</h2>
+        <div style="display: flex; gap: 0.5rem; align-items: end;">
+          <div>
+            <label>Bulan (YYYY-MM)</label>
+            <input type="month" id="lap-bulan" value="2026-12" />
+          </div>
+          <button class="btn" onclick="loadLaporan()">Tampilkan Laporan</button>
+        </div>
+        <div id="rekon-status" style="margin-top: 1rem;"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama Akun</th>
+              <th class="num">Debit</th>
+              <th class="num">Kredit</th>
+              <th class="num">Saldo (D - K)</th>
+            </tr>
+          </thead>
+          <tbody id="neraca-list"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    let akunList = [];
+    const fmt = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
+
+    function toast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isError ? '#dc2626' : '#16a34a';
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Terjadi kesalahan');
+      return data;
+    }
+
+    async function init() {
+      const res = await api('/api/akun');
+      akunList = res.data.filter((a) => a.boleh_jurnal === 1);
+      addJurnalLine();
+      addJurnalLine();
+      addVendorLine('DO-001', 1);
+      addVendorLine('DO-002', 1);
+      addVendorLine('DO-003', 1);
+      loadJurnal();
+      loadInvoices();
+    }
+
+    function addJurnalLine() {
+      const tbody = document.querySelector('#jv-lines tbody');
+      const tr = document.createElement('tr');
+      const opts = akunList.map((a) => `<option value="${a.kode}">${a.kode} - ${a.nama}</option>`).join('');
+      tr.innerHTML = `
+        <td><select class="jv-akun">${opts}</select></td>
+        <td><input type="number" class="jv-debit" value="0" min="0" /></td>
+        <td><input type="number" class="jv-kredit" value="0" min="0" /></td>
+        <td><button class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">x</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    async function submitJurnal() {
+      try {
+        const tanggal = document.getElementById('jv-tanggal').value;
+        const keterangan = document.getElementById('jv-ket').value;
+        const baris = Array.from(document.querySelectorAll('#jv-lines tbody tr')).map((tr) => ({
+          akun_kode: tr.querySelector('.jv-akun').value,
+          debit: parseInt(tr.querySelector('.jv-debit').value || '0', 10),
+          kredit: parseInt(tr.querySelector('.jv-kredit').value || '0', 10),
+        }));
+        const res = await api('/api/jurnal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tanggal, keterangan, baris }),
+        });
+        toast(`Jurnal ${res.nomor} berhasil disimpan`);
+        loadJurnal();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function loadJurnal() {
+      try {
+        const periode = document.getElementById('jv-periode').value;
+        const res = await api(`/api/jurnal?periode=${periode}`);
+        const tbody = document.getElementById('jv-list');
+        tbody.innerHTML = res.data.map((j) => `
+          <tr>
+            <td><strong>${j.nomor}</strong></td>
+            <td>${j.tanggal}</td>
+            <td>${j.keterangan || '-'}</td>
+            <td>${j.baris.map((b) => `${b.akun_kode}: D ${fmt(b.debit)} / K ${fmt(b.kredit)}`).join('<br>')}</td>
+            <td>${j.is_voided ? '<span class="badge badge-err">VOID</span>' : '<span class="badge badge-ok">AKTIF</span>'}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function submitInvoice() {
+      try {
+        const customer = document.getElementById('inv-customer').value;
+        const tanggal = document.getElementById('inv-tanggal').value;
+        const jatuh_tempo = document.getElementById('inv-tempo').value;
+        const jasa = parseInt(document.getElementById('inv-jasa').value || '0', 10);
+        const talangan = parseInt(document.getElementById('inv-talangan').value || '0', 10);
+        const items = [];
+        if (jasa > 0) items.push({ tipe: 'JASA', jumlah: jasa });
+        if (talangan > 0) items.push({ tipe: 'TALANGAN', jumlah: talangan });
+
+        const res = await api('/api/invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ customer, tanggal, jatuh_tempo, items }),
+        });
+        toast(`Invoice ${res.nomor} berhasil dibuat`);
+        loadInvoices();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function submitPenerimaan(isReklas) {
+      try {
+        const tanggal = document.getElementById('rcv-tanggal').value;
+        const invoice_nomor = document.getElementById('rcv-inv').value.trim() || undefined;
+        const customer = document.getElementById('rcv-cust').value.trim() || undefined;
+        const jumlah = parseInt(document.getElementById('rcv-jumlah').value || '0', 10);
+        const url = isReklas ? '/api/penerimaan/reklasifikasi' : '/api/penerimaan';
+        const res = await api(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tanggal, invoice_nomor, customer, jumlah }),
+        });
+        toast(`Penerimaan ${res.nomor} berhasil dicatat`);
+        loadInvoices();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function loadInvoices() {
+      try {
+        const res = await api('/api/invoice');
+        document.getElementById('inv-list').innerHTML = res.data.map((i) => `
+          <tr>
+            <td><strong>${i.nomor}</strong></td>
+            <td>${i.customer}</td>
+            <td>${i.jatuh_tempo}</td>
+            <td class="num">${fmt(i.total)}</td>
+            <td class="num">${fmt(i.terbayar)}</td>
+            <td><span class="badge ${i.status === 'lunas' ? 'badge-ok' : i.status === 'batal' ? 'badge-err' : 'badge-warn'}">${i.status}</span></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    function addVendorLine(doNo = '', bobot = 1) {
+      const tbody = document.querySelector('#vnd-lines tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="vnd-do" value="${doNo}" placeholder="DO-001" /></td>
+        <td><input type="number" class="vnd-bobot" value="${bobot}" min="1" /></td>
+        <td><button class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">x</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    async function submitVendor() {
+      try {
+        const tanggal = document.getElementById('vnd-tanggal').value;
+        const vendor = document.getElementById('vnd-nama').value;
+        const total = parseInt(document.getElementById('vnd-total').value || '0', 10);
+        const alokasi = Array.from(document.querySelectorAll('#vnd-lines tbody tr')).map((tr) => ({
+          do_nomor: tr.querySelector('.vnd-do').value.trim(),
+          bobot: parseInt(tr.querySelector('.vnd-bobot').value || '0', 10),
+        }));
+        const res = await api('/api/biaya-vendor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tanggal, vendor, total, alokasi }),
+        });
+        const pre = document.getElementById('vnd-result');
+        pre.style.display = 'block';
+        pre.textContent = JSON.stringify(res, null, 2);
+        toast(`Biaya vendor tersimpan (${res.jurnal_nomor})`);
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function uploadMutasi() {
+      try {
+        const fileInput = document.getElementById('csv-file');
+        if (!fileInput.files.length) return toast('Pilih file CSV terlebih dahulu', true);
+        const fd = new FormData();
+        fd.append('file', fileInput.files[0]);
+        const res = await api('/api/mutasi/upload', { method: 'POST', body: fd });
+        const pre = document.getElementById('mutasi-result');
+        pre.style.display = 'block';
+        pre.textContent = JSON.stringify(res, null, 2);
+        toast(`Mutasi selesai: ${res.diproses} diproses, ${res.dilewati_duplikat} duplikat dilewati`);
+        loadInvoices();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function submitVoid() {
+      try {
+        const nomor = document.getElementById('void-nomor').value.trim();
+        const tanggal = document.getElementById('void-tanggal').value || undefined;
+        const res = await api('/api/void', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nomor, tanggal }),
+        });
+        toast(`Dokumen ${res.dibatalkan} dibatalkan (Jurnal: ${res.jurnal_pembalik})`);
+        loadInvoices();
+        loadJurnal();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function tutupBuku() {
+      try {
+        const bulan = document.getElementById('tutup-bulan').value;
+        const res = await api(`/api/periode/${bulan}/tutup`, { method: 'POST' });
+        toast(`Periode ${res.bulan} berhasil ditutup`);
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function loadLaporan() {
+      try {
+        const bulan = document.getElementById('lap-bulan').value;
+        const [neraca, rekon] = await Promise.all([
+          api(`/api/neraca-saldo/${bulan}`),
+          api(`/api/rekonsiliasi/${bulan}`),
+        ]);
+        document.getElementById('rekon-status').innerHTML = rekon.cocok
+          ? '<span class="badge badge-ok">REKONSILIASI COCOK (Saldo bulanan == Jumlah baris jurnal)</span>'
+          : `<span class="badge badge-err">TIDAK COCOK: ${JSON.stringify(rekon.tidak_cocok)}</span>`;
+
+        document.getElementById('neraca-list').innerHTML = neraca.data.map((r) => `
+          <tr>
+            <td>${r.kode}</td>
+            <td>${r.nama}</td>
+            <td class="num">${fmt(r.debit)}</td>
+            <td class="num">${fmt(r.kredit)}</td>
+            <td class="num"><strong>${fmt(r.saldo)}</strong></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
